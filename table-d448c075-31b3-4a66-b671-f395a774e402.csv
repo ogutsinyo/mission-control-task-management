@@ -1,0 +1,7 @@
+﻿Area,Rekomendasi
+Non-blocking,setImmediate + Promise.catch mencegah delay HTTP response
+Queue untuk Scale,Gunakan bullmq + Redis jika >50 notif/detik
+Security,Validasi webhook signature (Slack x-slack-signature", Telegram IP whitelist)"
+Privacy,Jangan log password", "token", atau PII di "before/after JSON
+Rotation,AuditLog bisa tumbuh cepat. Tambahkan cron job prisma.auditLog.deleteMany({ where: { createdAt: { lt: threeMonthsAgo } } })
+Fallback,"Jika SMTP/Telegram down, simpan di tabel "PendingNotifications & retry via cron

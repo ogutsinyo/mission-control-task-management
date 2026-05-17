@@ -1,0 +1,49 @@
+import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { socket } from '../lib/socket';
+import { TaskResponse, Task } from '../types/task';
+
+export function useRealtimeTasks(workspaceId = 'default') {
+  const queryClient = useQueryClient();
+  const isSetupRef = useRef(false);
+
+  useEffect(() => {
+    if (isSetupRef.current) return;
+    isSetupRef.current = true;
+
+    socket.emit('join:workspace', workspaceId);
+
+    const onTaskUpdated = (updated: Task) => {
+      queryClient.setQueryData(['tasks'], (old: TaskResponse | undefined) => {
+        if (!old) return old;
+        return { ...old, tasks: old.tasks.map(t => t.id === updated.id ? updated : t) };
+      });
+    };
+
+    const onTaskCreated = (created: Task) => {
+      queryClient.setQueryData(['tasks'], (old: TaskResponse | undefined) => {
+        if (!old) return old;
+        return { ...old, tasks: [created, ...old.tasks] };
+      });
+    };
+
+    const onTaskDeleted = ({ id }: { id: string }) => {
+      queryClient.setQueryData(['tasks'], (old: TaskResponse | undefined) => {
+        if (!old) return old;
+        return { ...old, tasks: old.tasks.filter(t => t.id !== id) };
+      });
+    };
+
+    socket.on('task:updated', onTaskUpdated);
+    socket.on('task:created', onTaskCreated);
+    socket.on('task:deleted', onTaskDeleted);
+
+    return () => {
+      socket.off('task:updated', onTaskUpdated);
+      socket.off('task:created', onTaskCreated);
+      socket.off('task:deleted', onTaskDeleted);
+    };
+  }, [workspaceId, queryClient]);
+
+  return socket;
+}

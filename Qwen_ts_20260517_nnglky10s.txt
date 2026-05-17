@@ -1,0 +1,23 @@
+import { useSearchParams } from 'react-router-dom';
+import { useMemo } from 'react';
+
+export function useTaskFilters() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const filters = useMemo(() => ({
+    search: searchParams.get('search') || '',
+    status: searchParams.get('status') || '',
+    priority: searchParams.get('priority') || '',
+    assigneeId: searchParams.get('assigneeId') || '',
+  }), [searchParams]);
+
+  const setFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    value ? next.set(key, value) : next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+
+  const clearFilters = () => setSearchParams({}, { replace: true });
+
+  return { filters, setFilter, clearFilters };
+}

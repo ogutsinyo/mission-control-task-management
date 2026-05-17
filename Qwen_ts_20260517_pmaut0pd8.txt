@@ -1,0 +1,17 @@
+import { Router } from 'express';
+import { createTask, getTasks, updateTask, deleteTask } from '../controllers/task.controller';
+import { authenticate, authorize } from '../middleware/auth.middleware';
+
+const router = Router();
+
+// Semua route task wajib login
+router.use(authenticate);
+
+router.get('/', getTasks);
+router.post('/', createTask);
+router.patch('/:id', updateTask);
+
+// Hanya ADMIN & MANAGER boleh hapus
+router.delete('/:id', authorize('ADMIN', 'MANAGER'), deleteTask);
+
+export default router;

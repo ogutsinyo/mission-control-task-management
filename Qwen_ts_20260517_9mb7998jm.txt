@@ -1,0 +1,121 @@
+import { Response } from 'express';
+import { prisma } from '../lib/prisma';
+import { createTaskSchema, updateTaskSchema, taskQuerySchema } from '../schemas/task.schemas';
+import { ZodError } from 'zod';
+import { AuthRequest } from '../middleware/auth.middleware';
+
+export const createTask = async (req: AuthRequest, res: Response) => {
+  try {
+    const data = createTaskSchema.parse(req.body);
+
+    if (data.assigneeId) {
+      const userExists = await prisma.user.findUnique({ where: { id: data.assigneeId } });
+      if (!userExists) return res.status(400).json({ error: 'Assignee not found' });
+    }
+
+    const task = await prisma.task.create({
+      data: {
+        title: data.title,
+        description: data.description,
+        status: data.status,
+        priority: data.priority,
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        assignee: data.assigneeId ? { connect: { id: data.assigneeId } } : undefined,
+        tags: data.tagIds?.length ? { connect: data.tagIds.map(id => ({ id })) } : undefined,
+      },
+      include: {
+        assignee: { select: { id: true, name: true, avatar: true } },
+        tags: true,
+      },
+    });
+
+    res.status(201).json(task);
+  } catch (err) {
+    if (err instanceof ZodError) return res.status(400).json({ error: err.flatten().fieldErrors });
+    res.status(500).json({ error: 'Failed to create task' });
+  }
+};
+
+export const getTasks = async (req: AuthRequest, res: Response) => {
+  try {
+    const { page, limit, status, priority, assigneeId, search } = taskQuerySchema.parse(req.query);
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+    if (status) where.status = status;
+    if (priority) where.priority = priority;
+    if (assigneeId) where.assigneeId = assigneeId;
+    if (search) {
+      where.OR = [
+        { title: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [tasks, total] = await Promise.all([
+      prisma.task.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { updatedAt: 'desc' },
+        include: {
+          assignee: { select: { id: true, name: true, avatar: true } },
+          tags: true,
+        },
+      }),
+      prisma.task.count({ where }),
+    ]);
+
+    res.json({
+      tasks,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (err) {
+    if (err instanceof ZodError) return res.status(400).json({ error: err.flatten().fieldErrors });
+    res.status(500).json({ error: 'Failed to fetch tasks' });
+  }
+};
+
+export const updateTask = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const data = updateTaskSchema.parse(req.body);
+
+    const existing = await prisma.task.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Task not found' });
+
+    const updated = await prisma.task.update({
+      where: { id },
+      data: {
+        ...data,
+        dueDate: data.dueDate ? new Date(data.dueDate) : undefined,
+      },
+      include: {
+        assignee: { select: { id: true, name: true, avatar: true } },
+        tags: true,
+      },
+    });
+
+    res.json(updated);
+  } catch (err) {
+    if (err instanceof ZodError) return res.status(400).json({ error: err.flatten().fieldErrors });
+    if ((err as any).code === 'P2025') return res.status(404).json({ error: 'Task not found' });
+    res.status(500).json({ error: 'Failed to update task' });
+  }
+};
+
+export const deleteTask = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    await prisma.task.delete({ where: { id } });
+    res.status(204).send();
+  } catch (err: any) {
+    if (err.code === 'P2025') return res.status(404).json({ error: 'Task not found' });
+    res.status(500).json({ error: 'Failed to delete task' });
+  }
+};

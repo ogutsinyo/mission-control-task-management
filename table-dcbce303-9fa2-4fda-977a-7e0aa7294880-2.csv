@@ -1,0 +1,6 @@
+﻿Area,Rekomendasi
+WS Auth,Gunakan socket.handshake.auth.token dari endpoint /api/auth/ws-token yang return short-lived JWT khusus WS
+Rate Limit WS,Gunakan socket.io-rate-limiter atau validasi di io.use() middleware
+Scaling,Gunakan @socket.io/redis-adapter agar WS broadcast work di multi-instance
+Reconnection,Default socket.io-client sudah handle exponential backoff. Tambahkan socket.on('connect_error') untuk UX feedback
+Payload Size,Emit hanya id + changed fields" jika perlu, bukan full object untuk mengurangi bandwidth"

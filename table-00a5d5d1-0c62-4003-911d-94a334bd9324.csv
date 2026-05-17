@@ -1,0 +1,5 @@
+﻿Area,Rekomendasi
+Burndown Akurat,Gunakan tabel AuditLog (Step 6) untuk snapshot status harian. Query: COUNT WHERE status != 'DONE' GROUP BY DATE(created_at)
+Caching,Tambahkan Redis cache untuk /analytics/overview dengan TTL 5-15 menit
+Scaling,"Jika tasks > 10k, ganti JS processing dengan PostgreSQL ""date_trunc('week', ""updatedAt"")" via $queryRaw
+Permissions,Filter analytics by assigneeId untuk role MEMBER", semua data untuk "ADMIN/MANAGER

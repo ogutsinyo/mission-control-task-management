@@ -1,0 +1,7 @@
+﻿Fitur,Status
+🔍 Search/Filter URL-synced (?search=...&status=...),✅
+🔄 React Query cache + automatic refetch,✅
+📄 Client-side PDF (@react-pdf/renderer),✅
+🎨 Tailwind + @media print + scrollbar/focus UX,✅
+"🛡️ Empty state, loading state, error handling",✅
+📱 Responsive + keyboard accessible,✅

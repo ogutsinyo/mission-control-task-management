@@ -1,0 +1,7 @@
+DATABASE_URL="postgresql://user:pass@localhost:5432/missioncontrol?schema=public"
+JWT_SECRET="ganti-dengan-string-acak-panjang-min-32-char"
+JWT_ACCESS_EXPIRES="15m"
+JWT_REFRESH_EXPIRES="7d"
+NODE_ENV="development"
+PORT=4000
+FRONTEND_URL="http://localhost:5173"

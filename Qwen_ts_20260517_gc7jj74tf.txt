@@ -1,0 +1,92 @@
+import { Response } from 'express';
+import { prisma } from '../lib/prisma';
+import { AuthRequest } from '../middleware/auth.middleware';
+
+export const getAnalytics = async (req: AuthRequest, res: Response) => {
+  try {
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    // 1. Summary Stats
+    const [total, completed, overdue, inProgress, review] = await Promise.all([
+      prisma.task.count(),
+      prisma.task.count({ where: { status: 'DONE' } }),
+      prisma.task.count({ where: { dueDate: { lt: now }, status: { not: 'DONE' } } }),
+      prisma.task.count({ where: { status: 'IN_PROGRESS' } }),
+      prisma.task.count({ where: { status: 'REVIEW' } }),
+    ]);
+
+    // 2. Workload per Assignee
+    const tasksByAssignee = await prisma.task.findMany({
+      where: { assigneeId: { not: null } },
+      select: { assignee: { select: { name: true } }, status: true }
+    });
+
+    const workloadMap = new Map<string, { name: string; todo: number; inProgress: number; review: number; done: number }>();
+    tasksByAssignee.forEach(t => {
+      const name = t.assignee!.name;
+      if (!workloadMap.has(name)) workloadMap.set(name, { name, todo: 0, inProgress: 0, review: 0, done: 0 });
+      const d = workloadMap.get(name)!;
+      if (t.status === 'TODO') d.todo++;
+      else if (t.status === 'IN_PROGRESS') d.inProgress++;
+      else if (t.status === 'REVIEW') d.review++;
+      else if (t.status === 'DONE') d.done++;
+    });
+    const workload = Array.from(workloadMap.values());
+
+    // 3. Velocity (Last 8 weeks)
+    const completedTasks = await prisma.task.findMany({
+      where: { status: 'DONE', updatedAt: { gte: thirtyDaysAgo } },
+      select: { updatedAt: true }
+    });
+
+    const velocityMap = new Map<string, number>();
+    completedTasks.forEach(t => {
+      const daysDiff = Math.floor((now.getTime() - t.updatedAt.getTime()) / (24 * 60 * 60 * 1000));
+      const weekIdx = Math.floor(daysDiff / 7);
+      const label = `W${8 - weekIdx}`;
+      velocityMap.set(label, (velocityMap.get(label) || 0) + 1);
+    });
+
+    const velocity = Array.from({ length: 8 }, (_, i) => {
+      const label = `W${i + 1}`;
+      return { week: label, completed: velocityMap.get(label) || 0 };
+    });
+
+    // 4. Burndown (Approximation: Remaining tasks per day vs ideal)
+    // Note: Burndown akurat butuh tabel AuditLog. Ini versi pragmatic berdasarkan dueDate & status.
+    const allActive = await prisma.task.findMany({
+      where: { status: { not: 'DONE' } },
+      select: { dueDate: true, createdAt: true }
+    });
+
+    const burndown: { day: string; remaining: number; ideal: number }[] = [];
+    const days = 14;
+    for (let i = days; i >= 0; i--) {
+      const dayDate = new Date(now);
+      dayDate.setDate(dayDate.getDate() - i);
+      dayDate.setHours(0, 0, 0, 0);
+
+      const remaining = allActive.filter(t => (t.dueDate || t.createdAt) >= dayDate).length;
+      const ideal = Math.max(0, Math.round(allActive.length * (1 - (days - i) / days)));
+
+      burndown.push({
+        day: dayDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }),
+        remaining,
+        ideal
+      });
+    }
+
+    res.json({
+      summary: {
+        total, completed, overdue, inProgress, review,
+        completionRate: total > 0 ? Math.round((completed / total) * 100) : 0
+      },
+      workload,
+      velocity,
+      burndown
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to fetch analytics' });
+  }
+};

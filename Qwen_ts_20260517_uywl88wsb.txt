@@ -1,0 +1,84 @@
+import axios from 'axios';
+import nodemailer from 'nodemailer';
+
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT) || 587,
+  secure: false,
+  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+});
+
+export type NotificationChannel = 'email' | 'telegram' | 'slack';
+
+export interface NotifyPayload {
+  channel: NotificationChannel;
+  target: string; // email / chat_id / webhook_url
+  subject?: string;
+  message: string;
+  data?: Record<string, any>;
+}
+
+export const notify = async (payload: NotifyPayload) => {
+  try {
+    switch (payload.channel) {
+      case 'email':
+        await transporter.sendMail({
+          from: process.env.SMTP_FROM || 'Mission Control <noreply@mc.com>',
+          to: payload.target,
+          subject: payload.subject || '🛰️ Mission Control Alert',
+          html: payload.message,
+        });
+        break;
+
+      case 'telegram':
+        await axios.post(
+          `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
+          { chat_id: payload.target, text: payload.message, parse_mode: 'HTML' }
+        );
+        break;
+
+      case 'slack':
+        await axios.post(payload.target, {
+          text: payload.subject || '🛰️ Mission Control',
+          blocks: [{ type: 'section', text: { type: 'mrkdwn', text: payload.message } }],
+        });
+        break;
+    }
+  } catch (err) {
+    console.error(`❌ Notification failed (${payload.channel}):`, err);
+  }
+};
+
+// Rule Engine Sederhana
+export const triggerTaskNotifications = (task: any, action: 'create' | 'update') => {
+  const messages: NotifyPayload[] = [];
+
+  if (action === 'create' && task.priority === 'URGENT') {
+    messages.push({
+      channel: 'slack',
+      target: process.env.SLACK_WEBHOOK_URL!,
+      subject: '🔥 URGENT Task Created',
+      message: `*${task.title}*\nPriority: URGENT\nAssignee: ${task.assignee?.name || 'Unassigned'}`,
+    });
+  }
+
+  if (task.status === 'DONE') {
+    messages.push({
+      channel: 'telegram',
+      target: process.env.TELEGRAM_CHAT_ID!,
+      message: `✅ Task Completed\n*${task.title}*\nBy: ${task.assignee?.name || 'System'}`,
+    });
+  }
+
+  if (task.dueDate && new Date(task.dueDate) < new Date(Date.now() + 24 * 60 * 60 * 1000)) {
+    messages.push({
+      channel: 'email',
+      target: process.env.ADMIN_EMAIL!,
+      subject: '⏰ Due Soon / Overdue',
+      message: `Task <b>${task.title}</b> due date: ${new Date(task.dueDate).toLocaleString()}`,
+    });
+  }
+
+  // Fire & forget (non-blocking)
+  messages.forEach(n => notify(n).catch(() => {}));
+};

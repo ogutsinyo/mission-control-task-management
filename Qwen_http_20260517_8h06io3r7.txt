@@ -1,0 +1,5 @@
+PATCH http://localhost:4000/api/tasks/<task_id>
+Cookie: accessToken=<your_jwt>
+Content-Type: application/json
+
+{ "status": "IN_PROGRESS", "assigneeId": "<user_id>" }

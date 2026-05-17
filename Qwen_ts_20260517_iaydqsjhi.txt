@@ -1,0 +1,20 @@
+import express from 'express';
+import http from 'http';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { initWebSocket } from './lib/websocket';
+import authRoutes from './routes/auth.routes';
+import taskRoutes from './routes/task.routes';
+
+const app = express();
+app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
+app.use(express.json());
+app.use(cookieParser());
+
+const server = http.createServer(app);
+initWebSocket(server); // Init WS dengan HTTP server
+
+app.use('/api/auth', authRoutes);
+app.use('/api/tasks', taskRoutes);
+
+export { server, app };

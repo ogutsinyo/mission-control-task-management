@@ -1,0 +1,47 @@
+import { Server, Socket } from 'socket.io';
+import { verifyToken } from '../utils/auth';
+
+let io: Server | null = null;
+
+export const initWebSocket = (httpServer: any) => {
+  io = new Server(httpServer, {
+    cors: {
+      origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+      credentials: true,
+    },
+  });
+
+  // Middleware autentikasi WS
+  io.use((socket: Socket, next) => {
+    const token = socket.handshake.auth.token as string;
+    if (!token) return next(new Error('Authentication required'));
+
+    try {
+      const decoded = verifyToken(token);
+      (socket as any).user = decoded;
+      next();
+    } catch {
+      next(new Error('Invalid token'));
+    }
+  });
+
+  io.on('connection', (socket) => {
+    console.log(`✅ WS Connected: ${socket.id} | User: ${(socket as any).user?.sub}`);
+
+    socket.on('join:workspace', (workspaceId: string) => {
+      socket.join(workspaceId);
+      console.log(`📍 ${socket.id} joined workspace: ${workspaceId}`);
+    });
+
+    socket.on('disconnect', () => {
+      console.log(`❌ WS Disconnected: ${socket.id}`);
+    });
+  });
+
+  return io;
+};
+
+export const getIO = () => {
+  if (!io) throw new Error('WebSocket not initialized. Call initWebSocket() first.');
+  return io;
+};

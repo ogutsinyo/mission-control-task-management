@@ -1,0 +1,21 @@
+# docker-compose.yml
+version: '3.8'
+services:
+  backend:
+    build: ./backend
+    ports: ["4000:4000"]
+    environment:
+      - DATABASE_URL=postgresql://user:pass@db:5432/missioncontrol
+    depends_on: [db]
+  frontend:
+    build: ./frontend
+    ports: ["3000:80"]
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: missioncontrol
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+volumes:
+  pgdata:

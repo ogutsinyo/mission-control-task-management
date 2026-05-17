@@ -1,0 +1,20 @@
+mission-control/
+├── backend/
+│   ├── src/
+│   │   ├── routes/       # API endpoints
+│   │   ├── controllers/  # Logika bisnis
+│   │   ├── services/     # Koneksi DB, WebSocket, external API
+│   │   ├── middleware/   # Auth, validation, error handling
+│   │   └── app.ts        # Entry point Express/Fastify
+│   ├── prisma/           # ORM schema & migrations
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/   # UI reusable (Card, Chart, StatusBadge)
+│   │   ├── pages/        # Dashboard, Settings, Alerts
+│   │   ├── hooks/        # useWebSocket, useMetrics, etc.
+│   │   ├── store/        # Zustand/Redux state
+│   │   └── App.tsx
+│   └── package.json
+├── docker-compose.yml
+└── README.md

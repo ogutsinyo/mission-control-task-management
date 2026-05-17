@@ -1,0 +1,36 @@
+import { logAudit } from '../services/audit.service';
+import { triggerTaskNotifications } from '../services/notification.service';
+// ... existing imports
+
+// Di createTask, setelah prisma.task.create():
+logAudit({
+  userId: req.user!.id,
+  action: 'CREATE',
+  entityType: 'TASK',
+  entityId: task.id,
+  after: task,
+  ip: req.ip,
+});
+triggerTaskNotifications(task, 'create');
+
+// Di updateTask, setelah prisma.task.update():
+logAudit({
+  userId: req.user!.id,
+  action: 'UPDATE',
+  entityType: 'TASK',
+  entityId: updated.id,
+  before: existing,
+  after: updated,
+  ip: req.ip,
+});
+triggerTaskNotifications(updated, 'update');
+
+// Di deleteTask, sebelum prisma.task.delete():
+logAudit({
+  userId: req.user!.id,
+  action: 'DELETE',
+  entityType: 'TASK',
+  entityId: id,
+  before: existing,
+  ip: req.ip,
+});

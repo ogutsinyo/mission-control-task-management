@@ -1,0 +1,5 @@
+﻿Aksi User,Apa yang Terjadi di Cache
+Drag & Drop Task,onMutate → cache diupdate instan (UI responsif <10ms)
+Server merespon PATCH,onSettled → trigger invalidateQueries
+Server broadcast WS event,useRealtimeTasks listener → cache diupdate lagi (sinkronisasi cross-device)
+Network error / WS drop,onError → rollback ke state sebelumnya

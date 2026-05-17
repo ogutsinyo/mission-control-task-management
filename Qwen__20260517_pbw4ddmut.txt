@@ -1,0 +1,6 @@
+GET    /api/tasks?status=&priority=&assigneeId=&search=&page=1&limit=20
+POST   /api/tasks
+PATCH  /api/tasks/:id
+DELETE /api/tasks/:id
+POST   /api/tasks/:id/comments
+GET    /api/analytics/overview

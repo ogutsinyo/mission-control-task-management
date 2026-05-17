@@ -1,0 +1,12 @@
+# Audit & Notifications
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your@gmail.com
+SMTP_PASS=app_password_123
+SMTP_FROM=Mission Control <noreply@mc.com>
+
+TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
+TELEGRAM_CHAT_ID=-1001234567890
+
+SLACK_WEBHOOK_URL=https://hooks.slack.com/services/T00/B00/XXX
+ADMIN_EMAIL=admin@yourdomain.com

@@ -1,0 +1,8 @@
+// Server emits
+io.to(roomId).emit('task:created', task)
+io.to(roomId).emit('task:updated', { id, changes })
+io.to(roomId).emit('task:deleted', id)
+io.to(roomId).emit('comment:added', { taskId, comment })
+
+// Client joins
+socket.emit('join:workspace', workspaceId)

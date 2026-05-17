@@ -1,0 +1,2 @@
+DELETE http://localhost:4000/api/tasks/<task_id>
+Cookie: accessToken=<your_jwt>

@@ -1,0 +1,27 @@
+import { prisma } from '../lib/prisma';
+
+export interface AuditPayload {
+  userId: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  before?: Record<string, any>;
+  after?: Record<string, any>;
+  ip?: string;
+}
+
+// Non-blocking: log di background agar tidak delay response
+export const logAudit = (data: AuditPayload) => {
+  setImmediate(async () => {
+    try {
+      await prisma.auditLog.create({
+        data: {
+          ...data,
+          userAgent: 'mission-control-web', // bisa ambil dari req.headers
+        },
+      });
+    } catch (err) {
+      console.error('❌ Audit logging failed:', err);
+    }
+  });
+};

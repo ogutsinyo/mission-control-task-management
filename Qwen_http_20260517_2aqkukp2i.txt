@@ -1,0 +1,10 @@
+POST http://localhost:4000/api/tasks
+Cookie: accessToken=<your_jwt>
+Content-Type: application/json
+
+{
+  "title": "Setup CI/CD Pipeline",
+  "description": "Configure GitHub Actions for auto-deploy",
+  "priority": "HIGH",
+  "dueDate": "2026-06-01T10:00:00Z"
+}

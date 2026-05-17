@@ -1,0 +1,11 @@
+import { getIO } from '../lib/websocket';
+
+// Di createTask, setelah prisma.task.create():
+const io = getIO();
+io.to('default').emit('task:created', task);
+
+// Di updateTask, setelah prisma.task.update():
+io.to('default').emit('task:updated', updated);
+
+// Di deleteTask, setelah prisma.task.delete():
+io.to('default').emit('task:deleted', { id });

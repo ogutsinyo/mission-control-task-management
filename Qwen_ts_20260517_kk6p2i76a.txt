@@ -1,0 +1,25 @@
+import { Response } from 'express';
+import { prisma } from '../lib/prisma';
+import { AuthRequest } from '../middleware/auth.middleware';
+
+export const getAuditLogs = async (req: AuthRequest, res: Response) => {
+  const { page = '1', limit = '20', userId, entityId } = req.query;
+  const skip = (Number(page) - 1) * Number(limit);
+
+  const where: any = {};
+  if (userId) where.userId = userId;
+  if (entityId) where.entityId = entityId;
+
+  const [logs, total] = await Promise.all([
+    prisma.auditLog.findMany({
+      where,
+      skip,
+      take: Number(limit),
+      orderBy: { createdAt: 'desc' },
+      include: { user: { select: { name: true, email: true } } },
+    }),
+    prisma.auditLog.count({ where }),
+  ]);
+
+  res.json({ logs, pagination: { page: Number(page), limit: Number(limit), total } });
+};

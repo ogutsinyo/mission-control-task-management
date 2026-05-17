@@ -1,0 +1,31 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { socket } from '../lib/socket'; // reuse WS from step 4
+
+const API = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+
+export function useAnalytics() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['analytics'],
+    queryFn: () => fetch(`${API}/analytics/overview`, { credentials: 'include' }).then(r => r.json()),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+  });
+
+  // Auto-refresh saat ada task update via WS
+  useEffect(() => {
+    const refresh = () => queryClient?.invalidateQueries({ queryKey: ['analytics'] });
+    socket.on('task:created', refresh);
+    socket.on('task:updated', refresh);
+    socket.on('task:deleted', refresh);
+    return () => {
+      socket.off('task:created', refresh);
+      socket.off('task:updated', refresh);
+      socket.off('task:deleted', refresh);
+    };
+  }, []);
+
+  return { analytics: data, isLoading, error };
+}
+// Note: queryClient should be imported from react-query context or passed. 
+// For simplicity, wrap in a provider or use useQueryClient() inside component.

@@ -1,0 +1,7 @@
+export function useTasks(filters: Record<string, string> = {}) {
+  return useQuery({
+    queryKey: ['tasks', filters],
+    queryFn: () => api.getTasks(filters),
+    staleTime: 1000 * 60 * 5,
+  });
+}
